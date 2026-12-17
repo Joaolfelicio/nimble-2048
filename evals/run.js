@@ -1,6 +1,7 @@
-import { appendFileSync, readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { performance } from 'node:perf_hooks';
+import { setTimeout as wait } from 'node:timers/promises';
 import { legalMoves, newGame, playTurn } from '../public/game.js';
 import { chooseMove } from '../server.js';
 import { cases } from './boards.js';
@@ -14,10 +15,16 @@ export function seededRandom(seed) {
   };
 }
 
-export async function rollout({ seed, limit = Infinity, choose, initialGame, onProgress }) {
+export async function rollout({ seed, limit = Infinity, choose, initialGame, onProgress, resume }) {
   const random = seededRandom(seed);
   let game = initialGame ?? newGame(random);
   let decisions = 0;
+  if (resume) {
+    game = resume.game;
+    decisions = resume.decisions;
+    // A successful turn uses one draw for the empty cell and one for the tile value.
+    for (let draw = 0; draw < game.moves * 2; draw++) random();
+  }
   let largest = Math.max(...game.board.flat());
   while (largest < 2048 && game.moves < limit) {
     const options = legalMoves(game.board);
@@ -29,7 +36,7 @@ export async function rollout({ seed, limit = Infinity, choose, initialGame, onP
     if (source === 'nimble') decisions++;
     game = playTurn(game, direction, source, random);
     largest = Math.max(...game.board.flat());
-    onProgress?.(game.moves, largest);
+    onProgress?.({ game, decisions }, largest);
   }
   const won = largest >= 2048;
   return {
@@ -74,8 +81,9 @@ async function compareFullGames() {
   const args = process.argv.slice(2);
   const rawSeeds = args.find(argument => argument.startsWith('--seeds='))?.split('=')[1];
   const seeds = rawSeeds === undefined ? [173, 901, 3917, 5003, 7919, 104729, 130363, 196613] : rawSeeds.split(',').map(Number);
-  const jobs = Number(args.find(argument => argument.startsWith('--jobs='))?.split('=')[1] ?? 4);
+  const jobs = Number(args.find(argument => argument.startsWith('--jobs='))?.split('=')[1] ?? 1);
   const file = args.find(argument => argument.startsWith('--checkpoint='))?.slice('--checkpoint='.length);
+  const progressFile = file ? `${file}.progress` : undefined;
   if (seeds.some(seed => !Number.isSafeInteger(seed) || seed < 1 || seed > 0xffffffff) ||
       new Set(seeds).size !== seeds.length || !Number.isSafeInteger(jobs) || jobs < 1) {
     throw new Error('Use distinct positive 32-bit --seeds values and a positive --jobs value.');
@@ -90,6 +98,20 @@ async function compareFullGames() {
   if (!model?.digest) throw new Error('Install nimble:latest in Ollama before starting the benchmark.');
   const configuration = { version: 1, model: model.name, digest: model.digest, seeds, variants: fullGameVariants };
   const results = readCheckpoint(file, configuration);
+  let progress = {};
+  if (progressFile) {
+    try {
+      progress = JSON.parse(readFileSync(progressFile, 'utf8'));
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+  }
+  function saveProgress() {
+    if (!progressFile) return;
+    const temporary = progressFile + '.tmp';
+    writeFileSync(temporary, JSON.stringify(progress));
+    renameSync(temporary, progressFile);
+  }
   const total = seeds.length * fullGameVariants.length;
   const pending = fullGameVariants.flatMap(variant => seeds.map(seed => ({ variant, seed })))
     .filter(({ variant, seed }) => !results.some(game => game.variant === variant && game.seed === seed));
@@ -100,16 +122,36 @@ async function compareFullGames() {
     while (!failed && pending.length) {
       const { variant, seed } = pending.shift();
       const choose = nimblePolicy(variant);
+      const key = `${variant}/${seed}`;
       try {
         const game = await rollout({
-          seed, choose,
-          onProgress(turn, largest) {
+          seed,
+          resume: progress[key],
+          async choose(board) {
+            for (let attempt = 1; ; attempt++) {
+              try {
+                return await choose(board);
+              } catch (error) {
+                const transient = error instanceof TypeError || error.name === 'TimeoutError' ||
+                  /^Ollama returned HTTP 5\d\d\./.test(error.message);
+                if (!transient || attempt >= 3) throw error;
+                console.warn(`${variant} / ${seed}: ${error.message} Retrying the same board.`);
+                await wait(attempt * 2500);
+              }
+            }
+          },
+          onProgress(snapshot, largest) {
+            progress[key] = snapshot;
+            saveProgress();
+            const turn = snapshot.game.moves;
             if (turn % 100 === 0) console.log(`${variant} / ${seed}: turn ${turn}, highest tile ${largest}`);
           }
         });
         const result = { variant, ...game };
         if (file) appendFileSync(file, JSON.stringify(result) + '\n');
         results.push(result);
+        delete progress[key];
+        saveProgress();
         console.log(`[${results.length}/${total}] ${variant} / ${seed}: ${game.termination} in ${game.turns} turns, highest tile ${game.largest}`);
       } catch (error) {
         failed ??= new Error(`${variant} / ${seed}: ${error.message}`, { cause: error });

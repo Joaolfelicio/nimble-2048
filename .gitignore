@@ -5,4 +5,4 @@ coverage/
 test-results/
 playwright-report/
 dist/
-nimble-full-games.jsonl
+nimble-full-games.jsonl*

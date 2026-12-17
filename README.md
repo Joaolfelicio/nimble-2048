@@ -78,7 +78,7 @@ The game uses the current prompt from this comparison. It reached a 64 tile on a
 npm run eval:nimble -- --full-games --checkpoint=nimble-full-games.jsonl
 ```
 
-Each prompt plays the same eight seeds until it creates 2048 or runs out of legal moves. The comparison reports wins, win rate, median highest tile, and best highest tile. The checkpoint records the model digest and each completed game. Rerun the same command to continue unfinished games. Use `--seeds` to select a different seed set and `--jobs` to limit concurrent games.
+Each prompt plays the same eight seeds until it creates 2048 or runs out of legal moves. The comparison reports wins, win rate, median highest tile, and best highest tile. The checkpoint records the model digest and each completed game. Its companion progress file saves unfinished boards after every turn. Rerun the same command to continue from the saved boards. Use `--seeds` to select a different seed set and `--jobs` to limit concurrent games.
 
 The researched variant asks Nimble to keep high tiles ordered from a corner, preserve empty space, bring similar tile values together, and prioritize opening the board when crowded. It adapts the position heuristics in [Rodgers and Levine's 2048 study](https://phil.rodgers.ai/papers/2048_CIG2014.pdf#page=2) and [Robert Xiao's expectimax implementation](https://github.com/nneonneo/2048-ai).
 

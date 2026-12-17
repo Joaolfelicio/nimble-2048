@@ -108,3 +108,13 @@ test('full-game comparison summarizes win rate and highest tiles', () => {
   assert.equal(oneShot.winRate, null);
   assert.equal(oneShot.highestTile, null);
 });
+
+test('resuming a saved board reproduces the uninterrupted seeded game', async () => {
+  const choose = (_board, options) => ({ direction: options[0].direction, source: 'nimble' });
+  let progress;
+  await rollout({ seed: 173, limit: 6, choose, onProgress: snapshot => { progress = snapshot; } });
+  assert.equal(progress.game.moves, 6);
+  const resumed = await rollout({ seed: 173, limit: 20, choose, resume: progress });
+  const complete = await rollout({ seed: 173, limit: 20, choose });
+  assert.deepEqual(resumed, complete);
+});
