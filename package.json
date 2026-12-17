@@ -7,14 +7,23 @@
     "node": ">=22"
   },
   "scripts": {
+    "build": "esbuild src/App.jsx --bundle --jsx=automatic --minify --outfile=dist/app.js",
+    "prestart": "npm run build",
     "start": "node server.js",
     "test": "npm run test:unit && npm run test:integration",
     "test:unit": "node --test test/game.test.js test/player.test.js test/evaluation.test.js",
     "test:integration": "node --test test/server.test.js",
     "test:browser": "playwright test",
-    "eval:nimble": "node evals/run.js"
+    "eval:nimble": "node evals/run.js",
+    "pretest:integration": "npm run build",
+    "pretest:browser": "npm run build"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0"
+    "@playwright/test": "^1.66.0",
+    "esbuild": "^0.28.2"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

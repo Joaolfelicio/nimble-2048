@@ -9,7 +9,7 @@ const endpoint = 'http://127.0.0.1:11434/v1/systemone';
 const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/style.css', ['style.css', 'text/css; charset=utf-8']],
-  ...['app', 'game', 'player'].map(name => [`/${name}.js`, [`${name}.js`, 'text/javascript; charset=utf-8']])
+  ['/app.js', ['../dist/app.js', 'text/javascript; charset=utf-8']]
 ]);
 
 function json(res, status, body) {
@@ -17,15 +17,15 @@ function json(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-async function parseBoard(req) {
+async function parseMoveRequest(req) {
   let body = '';
   for await (const chunk of req) {
     body += chunk.toString('utf8');
     if (body.length > 4096) return null;
   }
   try {
-    const board = JSON.parse(body)?.board;
-    return validBoard(board) ? board : null;
+    const input = JSON.parse(body);
+    return validBoard(input?.board) ? { board: input.board, inspect: input.inspect === true } : null;
   } catch {
     return null;
   }
@@ -40,17 +40,16 @@ function preview(move) {
   };
 }
 
-export async function chooseMove(board, { fetchDecision = fetch, signal } = {}) {
+export async function chooseMove(board, { fetchDecision = fetch, signal, onTrace } = {}) {
   const options = legalMoves(board);
   if (options.length === 0) return null;
   if (options.length === 1) return { direction: options[0].direction, source: 'forced' };
 
   const criteria = Object.fromEntries(options.map(({ direction }) => [direction, `Slide ${direction}`]));
   const outcomes = Object.fromEntries(options.map(move => [move.direction, preview(move)]));
-  const response = await fetchDecision(endpoint, {
+  const request = {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    signal,
     body: JSON.stringify({
       model,
       state: { board, outcomes },
@@ -62,15 +61,20 @@ export async function chooseMove(board, { fetchDecision = fetch, signal } = {}) 
         }
       }
     })
-  });
+  };
+  const trace = { request: { url: endpoint, ...request }, response: null };
+  onTrace?.(trace);
+  const response = await fetchDecision(endpoint, { ...request, signal });
+  const body = await response.text();
+  trace.response = { status: response.status, body };
 
   if (!response.ok) {
     if (response.status === 404) throw new Error('Nimble is unavailable. Check that Ollama supports the decision API and run ollama pull nimble.');
     throw new Error(`Ollama returned HTTP ${response.status}.`);
   }
-  const result = await response.json();
+  const result = JSON.parse(body);
   const direction = result?.answers?.move?.choice;
-  if (!Object.hasOwn(criteria, direction) || typeof direction !== 'string') {
+  if (typeof direction !== 'string' || !Object.hasOwn(criteria, direction)) {
     throw new Error('Nimble returned an invalid move.');
   }
   return { direction, source: 'nimble' };
@@ -104,23 +108,25 @@ export function gameServer({ fetchDecision = fetch } = {}) {
     const disconnected = new AbortController();
     res.on('close', () => disconnected.abort());
     const timeout = AbortSignal.timeout(60_000);
+    let trace;
     try {
-      const board = await parseBoard(req);
-      if (!board) return json(res, 400, { error: 'Send a valid 4×4 board.' });
-      const result = await chooseMove(board, {
+      const input = await parseMoveRequest(req);
+      if (!input) return json(res, 400, { error: 'Send a valid 4×4 board.' });
+      const result = await chooseMove(input.board, {
         fetchDecision,
-        signal: AbortSignal.any([timeout, disconnected.signal])
+        signal: AbortSignal.any([timeout, disconnected.signal]),
+        onTrace: input.inspect ? value => { trace = value; } : undefined
       });
       if (res.destroyed) return;
       if (!result) return json(res, 400, { error: 'This board has no legal moves.' });
-      return json(res, 200, result);
+      return json(res, 200, { ...result, trace });
     } catch (error) {
       if (res.destroyed) return;
-      if (timeout.aborted) return json(res, 504, { error: 'Nimble timed out. Try again or take over.' });
+      if (timeout.aborted) return json(res, 504, { error: 'Nimble timed out. Try again or take over.', trace });
       const message = error instanceof TypeError
         ? 'Could not reach Ollama. Open Ollama and try again.'
         : 'Nimble could not play. ' + error.message;
-      return json(res, 502, { error: message });
+      return json(res, 502, { error: message, trace });
     }
   });
 }

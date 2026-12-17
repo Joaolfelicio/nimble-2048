@@ -3,6 +3,7 @@ import { performance } from 'node:perf_hooks';
 import { legalMoves, newGame, playTurn } from '../public/game.js';
 import { chooseMove } from '../server.js';
 import { cases } from './boards.js';
+import { promptVariants, variantRequest } from './prompts.js';
 
 export function seededRandom(seed) {
   let state = seed >>> 0;
@@ -33,7 +34,64 @@ export async function rollout({ seed, limit, choose }) {
   };
 }
 
-const requestNimble = board => chooseMove(board, { signal: AbortSignal.timeout(60_000) });
+function nimblePolicy(variant) {
+  return board => chooseMove(board, {
+    signal: AbortSignal.timeout(60_000),
+    fetchDecision: (url, request) => fetch(url, { ...request, body: variantRequest(request.body, variant) })
+  });
+}
+
+const requestNimble = nimblePolicy('current');
+
+function readComparisonOptions() {
+  const args = process.argv.slice(2);
+  const rawTurns = args.find(argument => argument.startsWith('--turns='))?.split('=')[1];
+  const rawSeeds = args.find(argument => argument.startsWith('--seeds='))?.split('=')[1];
+  const limit = Number(rawTurns ?? '40');
+  const seeds = rawSeeds === undefined ? [173, 901, 3917] : rawSeeds.split(',').map(Number);
+  if (!Number.isSafeInteger(limit) || limit < 1 || seeds.some(seed => !Number.isSafeInteger(seed) || seed < 1 || seed > 0xffffffff)) {
+    throw new Error('Use a positive --turns value and comma-separated positive 32-bit --seeds values.');
+  }
+  return { limit, seeds, fixturesOnly: args.includes('--fixtures-only') };
+}
+
+async function comparePrompts() {
+  const { limit, seeds, fixturesOnly } = readComparisonOptions();
+  const tactical = [];
+  const scores = Object.fromEntries(promptVariants.map(name => [name, []]));
+  for (const variant of promptVariants) {
+    const choose = nimblePolicy(variant);
+    let matches = 0;
+    for (const fixture of cases) {
+      const decision = await choose(fixture.board);
+      if (fixture.acceptable.includes(decision?.direction)) matches++;
+    }
+    tactical.push({ variant, matches, total: cases.length });
+    console.log(`${variant}: ${matches}/${cases.length} tactical matches`);
+  }
+  console.table(tactical);
+  if (fixturesOnly) return;
+  for (const seed of seeds) {
+    const paired = [];
+    for (const variant of promptVariants) {
+      const result = await rollout({ seed, limit, choose: nimblePolicy(variant) });
+      scores[variant].push(result.score);
+      paired.push({ variant, ...result });
+      console.log(`Seed ${seed} · ${variant} · score ${result.score} · largest ${result.largest}`);
+    }
+    console.table(paired);
+  }
+  console.table(promptVariants.map(variant => {
+    const values = scores[variant];
+    const sum = values.reduce((total, score) => total + score, 0);
+    return {
+      variant,
+      averageScore: Math.round(sum / values.length),
+      winsVsCurrent: values.filter((score, index) => score > scores.current[index]).length,
+      tiesVsCurrent: values.filter((score, index) => score === scores.current[index]).length
+    };
+  }));
+}
 
 async function run() {
   const fixturesOnly = process.argv.includes('--fixtures-only');
@@ -68,7 +126,8 @@ async function run() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    await run();
+    if (process.argv.includes('--compare-prompts')) await comparePrompts();
+    else await run();
   } catch (error) {
     console.error(`Evaluation stopped: ${error.message} Check that Ollama is running with nimble:latest installed.`);
     process.exitCode = 1;

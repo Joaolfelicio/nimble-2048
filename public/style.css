@@ -128,3 +128,38 @@ select { width: 100%; padding: .35rem .55rem; }
   .layout { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
   .masthead { margin-bottom: 1rem; }
 }
+
+.select-wrap { position: relative; }
+.select-wrap select { appearance: none; padding: .35rem 2.5rem .35rem .75rem; }
+.select-wrap::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 1rem;
+  width: .42rem;
+  height: .42rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+.inspector-toggle { width: 100%; margin-top: .75rem; padding: .35rem .65rem; }
+.inspector { min-width: 0; }
+.inspector h3 { margin: .9rem 0 .35rem; font-size: .9rem; }
+.exchange-meta { color: var(--muted); font: .75rem ui-monospace, monospace; overflow-wrap: anywhere; }
+.inspector pre {
+  margin: .4rem 0 0;
+  max-height: 12rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  padding: .65rem;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: #0b1220;
+  font: .75rem/1.55 ui-monospace, monospace;
+}
+.probabilities { display: flex; flex-wrap: wrap; gap: .45rem; margin: .85rem 0; }
+.probabilities div { min-width: 4rem; padding: .35rem .55rem; border-radius: 7px; background: #28384f; }
+.probabilities dt { color: var(--muted); font-size: .75rem; }
+.probabilities dd { margin: 0; font-size: .95rem; font-variant-numeric: tabular-nums; }

@@ -27,3 +27,10 @@
 - [x] T011 Provide separate unit, integration, and browser commands in `package.json`, plus a browser test suite and CI.
 - [x] T012 Add opt-in model evaluations with tactical fixtures and seeded games in `evals/`.
 - [x] T013 Update `README.md` and rerun automated, browser, and live model checks before pushing.
+
+## Phase 6: React and the Nimble inspector
+
+- [x] T014 Migrate the interface to React and preserve controls and existing saves.
+- [x] T015 Add an inspector toggle, turn history, exact Ollama payloads, and probability display.
+- [x] T016 Inset the chevrons in the delay and turn dropdowns.
+- [ ] T017 Run and document paired live prompt comparisons and verify React and the inspector in browser tests.

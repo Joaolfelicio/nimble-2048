@@ -9,10 +9,11 @@ Install Node.js 22 or newer, then run:
 ```sh
 git clone https://github.com/Joaolfelicio/nimble-2048.git
 cd nimble-2048
+npm ci
 npm start
 ```
 
-Open [127.0.0.1:2048](http://127.0.0.1:2048). Use the arrow keys, WASD, on-screen controls, or a swipe. Combine matching tiles to reach 2048 and continue for a higher score. Manual play has no runtime dependencies beyond Node.js and a browser.
+Open [127.0.0.1:2048](http://127.0.0.1:2048). Use the arrow keys, WASD, on-screen controls, or a swipe. Combine matching tiles to reach 2048 and continue for a higher score. The React interface is built automatically on startup. Manual play runs without Ollama.
 
 ## Download Nimble in Ollama
 
@@ -31,6 +32,10 @@ The app saves your board, best score, and turn delay in your browser. It returns
 
 The game computes legal directions and their immediate outcomes. [Nimble](https://ollama.com/library/nimble) selects among those directions through Ollama's local decision endpoint. A single legal direction is played as a forced move. If Ollama is unavailable or returns an invalid answer, autoplay pauses and you can keep playing manually.
 
+## Inspect Nimble turns
+
+Select **Show Nimble inspector** to see the original request and response bodies, the chosen direction, and the model’s probabilities. Select a previous turn from the inspector’s dropdown. Exchanges stay in the current page session and clear on reload or a new game. Forced moves explain why no Ollama request was needed.
+
 ## Test and evaluate
 
 ```sh
@@ -46,5 +51,14 @@ The unit suite covers rules, turn pacing, cancellation, and evaluation fixtures.
 To run browser tests against the installed model, start Ollama and run `LIVE_NIMBLE=1 npm run test:browser`. If you already have Chrome installed, you can set `PLAYWRIGHT_CHANNEL=chrome` when running the browser suite.
 
 To evaluate model behavior through Ollama, run `npm run eval:nimble`. It reports tactical matches and latency, then compares scores, largest tiles, and turns on three seeded games per policy, capped at 30 turns. The baseline selects uniformly from legal moves. Add `-- --fixtures-only` to skip games. The tactical labels are intended moves for four specific situations. The scores describe these bounded runs.
+
+### Compare decision prompts
+
+```sh
+npm run eval:nimble -- --compare-prompts
+npm run eval:nimble -- --compare-prompts --turns=80 --seeds=173,901,3917,5003,7919
+```
+
+This compares the current prompt, a one-example prompt, a three-example prompt, and a prompt with computed board features. The variants use matching starting seeds and turn limits. The runner reports tactical matches, score and largest tile per seed, and score wins or ties versus the current prompt. Use `--fixtures-only` for a quick check. These comparisons describe the tested seeds and do not establish full-game win rates.
 
 The [Spec Kit feature](specs/001-nimble-play/spec.md) includes the [plan](specs/001-nimble-play/plan.md), [tasks](specs/001-nimble-play/tasks.md), and [verification guide](specs/001-nimble-play/quickstart.md).

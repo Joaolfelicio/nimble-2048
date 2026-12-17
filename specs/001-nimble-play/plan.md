@@ -22,7 +22,7 @@ This directory records requirements, design, verification, and tasks. The reposi
 
 - `public/game.js` owns rules and scoring.
 - `public/player.js` coordinates automation, timers, and cancellation.
-- `public/app.js` binds the UI and storage.
+- `src/App.jsx`, `src/useGame.js`, and `src/Inspector.jsx` render the React interface, coordinate saves, and display the exact exchanges.
 - `server.js` serves the app and handles board decisions.
 - `test/` exercises rules, concurrency, and the local provider contract.
 
@@ -33,3 +33,7 @@ A local server keeps the browser and API same-origin and avoids exposing the Oll
 ## Verification and design review
 
 Use Playwright for browser interactions with a controlled test server and a separate opt-in Ollama run. Use the production move adapter to evaluate tactical board fixtures and seeded rollouts. Compare rollout scores with a seeded random legal-move baseline on the same initial seeds. Keep model evaluation separate from correctness tests.
+
+## React inspector and prompt comparisons
+
+Build JSX into the app’s static browser entry point with esbuild. Keep game and autoplay rules shared. Add an optional trace to the existing move endpoint. Keep exchanges in page memory with turn selection separate from game progression. Compare prompt variants through the existing Ollama adapter on the same seeds and turn budget.

@@ -62,3 +62,9 @@ The initial release runs on the player's machine. The public deliverable is the 
 - **FR-008** Provide separate unit, HTTP integration, and browser test suites. The default verification path uses a controlled provider, and live browser verification uses the installed model.
 - **FR-009** Provide an opt-in live model evaluation that reports move quality on fixed boards and performance on seeded games.
 - **FR-010** Keep input guidance visible beside the board and the last completed move visible while Nimble thinks. Announce errors and game milestones.
+
+## React inspector and model experiments
+
+- **FR-011** Use React to render the game and preserve existing saves and controls.
+- **FR-012** Provide a toggleable inspector that displays the original Ollama request and response, including returned probabilities. Keep completed exchanges selectable until reset or reload. Distinguish forced turns from model decisions.
+- **FR-013** Compare zero-shot, one-shot, few-shot, and computed-feature prompts using paired seeds and identical turn limits. Report per-seed scores and tactical matches.

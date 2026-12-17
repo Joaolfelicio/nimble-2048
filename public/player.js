@@ -7,12 +7,16 @@ export function createPlayer({ decide, commit, notify, delay }) {
   let step = false;
   let error = '';
 
-  function setMode(next) {
+  function cancel() {
     clearTimeout(timer);
     const previous = pending;
     pending = undefined;
     previous?.abort();
     step = false;
+  }
+
+  function setMode(next) {
+    cancel();
     error = '';
     mode = next;
     notify();
@@ -51,6 +55,7 @@ export function createPlayer({ decide, commit, notify, delay }) {
       setMode('running');
       void turn();
     },
+    stop: cancel,
     pause() { setMode('paused'); },
     takeOver() { setMode('manual'); },
     singleStep() {

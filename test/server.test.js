@@ -43,7 +43,10 @@ test('serves the app and recovers from unavailable Ollama through the same-origi
 
   const page = await fetch(url);
   assert.equal(page.status, 200);
-  assert.match(await page.text(), /Let Nimble play/);
+  assert.match(await page.text(), /<div id="root"><\/div>/);
+  const script = await fetch(url + '/app.js');
+  assert.equal(script.status, 200);
+  assert.match(await script.text(), /Let Nimble play/);
   const post = (body, origin = url) => fetch(url + '/api/move', {
     method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin },
     body: JSON.stringify(body)
@@ -53,4 +56,48 @@ test('serves the app and recovers from unavailable Ollama through the same-origi
   const response = await post({ board });
   assert.equal(response.status, 502);
   assert.match((await response.json()).error, /Could not reach Ollama/);
+});
+
+test('inspector returns the exact outgoing and incoming bodies only when requested', async t => {
+  let outgoing;
+  const rawResponse = '{ "answers": { "move": { "choice": "left", "probabilities": { "left": 0.81 } } } }\n';
+  const server = gameServer({
+    async fetchDecision(url, request) {
+      outgoing = { url, method: request.method, headers: request.headers, body: request.body };
+      return new Response(rawResponse, { status: 200 });
+    }
+  });
+  server.listen(0, '127.0.0.1');
+  t.after(() => server.close());
+  await once(server, 'listening');
+  const url = `http://127.0.0.1:${server.address().port}/api/move`;
+  const post = async (tiles, inspect) => (await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ board: tiles, inspect })
+  })).json();
+
+  const inspected = await post(board, true);
+  assert.deepEqual(inspected.trace, { request: outgoing, response: { status: 200, body: rawResponse } });
+  assert.deepEqual(await post(board), { direction: 'left', source: 'nimble' });
+  assert.deepEqual(await post(forced, true), { direction: 'up', source: 'forced' });
+});
+
+test('inspector preserves a non-JSON Ollama error response', async t => {
+  const rawResponse = 'Ollama temporarily unavailable\n';
+  const server = gameServer({
+    async fetchDecision() { return new Response(rawResponse, { status: 503 }); }
+  });
+  server.listen(0, '127.0.0.1');
+  t.after(() => server.close());
+  await once(server, 'listening');
+  const result = await fetch(`http://127.0.0.1:${server.address().port}/api/move`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ board, inspect: true })
+  });
+  assert.equal(result.status, 502);
+  const failure = await result.json();
+  assert.match(failure.error, /HTTP 503/);
+  assert.deepEqual(failure.trace.response, { status: 503, body: rawResponse });
 });

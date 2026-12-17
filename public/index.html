@@ -9,63 +9,6 @@
   <script type="module" src="/app.js"></script>
 </head>
 <body>
-  <main class="shell">
-    <header class="masthead">
-      <div>
-        <div class="wordmark">NIMBLE</div>
-        <h1>2048<span>.</span></h1>
-      </div>
-      <div class="scores" aria-label="Scores">
-        <div><span>Score</span><strong id="score">0</strong></div>
-        <div><span>Best</span><strong id="best">0</strong></div>
-      </div>
-    </header>
-
-    <div class="layout">
-      <section class="game" aria-label="Game">
-        <div class="board" id="board" role="img" aria-label="Game board"></div>
-        <div class="board-foot">
-          <div>
-            <p id="goal" role="status">Slide and merge matching tiles to reach 2048.</p>
-            <p class="input-hint">Arrow keys, WASD, or swipe.</p>
-          </div>
-          <button type="button" class="text-button" id="reset">New game</button>
-        </div>
-      </section>
-
-      <aside class="controls" aria-label="Game controls">
-        <section class="card">
-          <div class="card-heading">
-            <h2>Autoplay</h2>
-            <span id="mode" class="mode">Manual</span>
-          </div>
-          <button class="primary" type="button" id="start">Let Nimble play <span aria-hidden="true">▶</span></button>
-          <div class="actions">
-            <button id="step" type="button">Step once</button>
-            <button id="takeover" type="button" disabled>Take over</button>
-          </div>
-          <label for="pace">Delay between moves</label>
-          <select id="pace">
-            <option value="1500">Slow · 1.5 s</option>
-            <option value="700">Normal · 0.7 s</option>
-            <option value="200">Fast · 0.2 s</option>
-            <option value="0">No added delay</option>
-          </select>
-          <p class="status" id="last-move"></p>
-          <p class="status error" id="status" role="status"></p>
-        </section>
-
-        <section class="card manual">
-          <h2>Move tiles</h2>
-          <div class="direction-pad" aria-label="Directions">
-            <button class="up" data-direction="up" aria-label="Move up" type="button">↑</button>
-            <button class="left" data-direction="left" aria-label="Move left" type="button">←</button>
-            <button class="down" data-direction="down" aria-label="Move down" type="button">↓</button>
-            <button class="right" data-direction="right" aria-label="Move right" type="button">→</button>
-          </div>
-        </section>
-      </aside>
-    </div>
-  </main>
+  <div id="root"></div>
 </body>
 </html>

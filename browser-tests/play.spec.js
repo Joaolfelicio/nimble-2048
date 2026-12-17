@@ -14,6 +14,7 @@ async function loadGame(page, tiles = board) {
     }));
   }, { tiles, storageKey });
   await page.reload();
+  await expect(page.getByRole('img', { name: /Game board/ })).toBeVisible();
 }
 
 const saved = page => page.evaluate(key => JSON.parse(localStorage.getItem(key)), storageKey);
@@ -118,6 +119,10 @@ test.describe('mobile play', () => {
     await loadGame(page);
     await expect(page.getByText('Arrow keys, WASD, or swipe.')).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    const chevronInset = await page.getByLabel('Delay between moves').evaluate(select =>
+      parseFloat(getComputedStyle(select.parentElement, '::after').right)
+    );
+    expect(chevronInset).toBeGreaterThanOrEqual(12);
     const area = await page.locator('#board').boundingBox();
     const client = await context.newCDPSession(page);
     const y = Math.round(area.y + area.height / 2);
@@ -129,3 +134,49 @@ test.describe('mobile play', () => {
     await expect(page.locator('#last-move')).toHaveText('You · left');
   });
 });
+
+test('inspector shows the Ollama exchange and keeps earlier turns selectable', async ({ page }) => {
+  await loadGame(page);
+  const step = page.getByRole('button', { name: 'Step once' });
+  await step.click();
+  await expect.poll(() => moves(page)).toBe(1);
+  await page.getByRole('button', { name: 'Show Nimble inspector' }).click();
+  const inspector = page.getByRole('region', { name: 'Nimble inspector' });
+  const request = inspector.getByLabel('Raw Ollama request body');
+  const response = inspector.getByLabel('Raw Ollama response body');
+  const next = inspector.getByLabel('Inspect a turn');
+  const firstRequest = await request.textContent();
+  const firstResponse = await response.textContent();
+  assertModelExchange(firstRequest, firstResponse, board);
+  await expect(inspector.getByLabel('Move probabilities')).toBeVisible();
+
+  await step.click();
+  await expect.poll(() => moves(page)).toBe(2);
+  await expect(request).not.toHaveText(firstRequest);
+  await next.selectOption('0');
+  await expect(request).toHaveText(firstRequest);
+  await expect(response).toHaveText(firstResponse);
+  await page.getByRole('button', { name: 'Hide Nimble inspector' }).click();
+  await expect(inspector).toBeHidden();
+  await page.getByRole('button', { name: 'Show Nimble inspector' }).click();
+  await expect(request).toHaveText(firstRequest);
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(inspector.getByText(/Play a Nimble turn/)).toBeVisible();
+});
+
+test('inspector explains a forced turn without displaying an Ollama request', async ({ page }) => {
+  await loadGame(page, [[0, 0, 0, 0], [4, 8, 16, 32], [8, 16, 32, 64], [16, 32, 64, 128]]);
+  await page.getByRole('button', { name: 'Show Nimble inspector' }).click();
+  await page.getByRole('button', { name: 'Step once' }).click();
+  await expect(page.getByText('Only up was legal. The game played it without calling Ollama.')).toBeVisible();
+  await expect(page.getByLabel('Raw Ollama request body')).toHaveCount(0);
+});
+
+function assertModelExchange(request, response, tiles) {
+  const sent = JSON.parse(request);
+  expect(sent.model).toBe('nimble:latest');
+  expect(sent.state.board).toEqual(tiles);
+  const choice = JSON.parse(response).answers.move;
+  expect(Object.keys(sent.questions.move.criteria)).toContain(choice.choice);
+  expect(choice.probabilities[choice.choice]).toBeGreaterThan(0);
+}
