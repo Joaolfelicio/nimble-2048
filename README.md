@@ -82,4 +82,6 @@ Each prompt plays the same eight seeds until it creates 2048 or runs out of lega
 
 The researched variant asks Nimble to keep high tiles ordered from a corner, preserve empty space, bring similar tile values together, and prioritize opening the board when crowded. It adapts the position heuristics in [Rodgers and Levine's 2048 study](https://phil.rodgers.ai/papers/2048_CIG2014.pdf#page=2) and [Robert Xiao's expectimax implementation](https://github.com/nneonneo/2048-ai).
 
+See the [40-game benchmark results](evals/results/2026-12-17-full-games.md) for the win rates and per-seed highest tiles.
+
 The [Spec Kit feature](specs/001-nimble-play/spec.md) includes the [plan](specs/001-nimble-play/plan.md), [tasks](specs/001-nimble-play/tasks.md), and [verification guide](specs/001-nimble-play/quickstart.md).

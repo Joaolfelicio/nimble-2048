@@ -39,4 +39,4 @@
 
 - [x] T018 Add a researched-strategy variant and cite the 2048 strategy references.
 - [x] T019 Implement terminal-game rollouts, win-rate and tile summaries, and checkpointing.
-- [ ] T020 Run all paired games, publish the measured outcomes, and verify the benchmark.
+- [x] T020 Run all paired games, publish the measured outcomes, and verify the benchmark.
