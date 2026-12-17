@@ -25,7 +25,10 @@
       <section class="game" aria-label="Game">
         <div class="board" id="board" role="img" aria-label="Game board"></div>
         <div class="board-foot">
-          <p id="goal">Slide and merge matching tiles to reach 2048.</p>
+          <div>
+            <p id="goal" role="status">Slide and merge matching tiles to reach 2048.</p>
+            <p class="input-hint">Arrow keys, WASD, or swipe.</p>
+          </div>
           <button type="button" class="text-button" id="reset">New game</button>
         </div>
       </section>
@@ -41,14 +44,15 @@
             <button id="step" type="button">Step once</button>
             <button id="takeover" type="button" disabled>Take over</button>
           </div>
-          <label for="pace">Turn delay</label>
+          <label for="pace">Delay between moves</label>
           <select id="pace">
             <option value="1500">Slow · 1.5 s</option>
             <option value="700">Normal · 0.7 s</option>
             <option value="200">Fast · 0.2 s</option>
-            <option value="0">As fast as Nimble</option>
+            <option value="0">No added delay</option>
           </select>
-          <p class="status" id="status" role="status"></p>
+          <p class="status" id="last-move"></p>
+          <p class="status error" id="status" role="status"></p>
         </section>
 
         <section class="card manual">
@@ -59,7 +63,6 @@
             <button class="down" data-direction="down" aria-label="Move down" type="button">↓</button>
             <button class="right" data-direction="right" aria-label="Move right" type="button">→</button>
           </div>
-          <p>Use arrow keys, WASD, or swipe the board.</p>
         </section>
       </aside>
     </div>

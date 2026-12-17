@@ -56,3 +56,9 @@ Game stores the grid, score, move count, and recent move. Preferences store best
 ## Assumptions
 
 The initial release runs on the player's machine. The public deliverable is the repository.
+
+## Verification additions
+
+- **FR-008** Provide separate unit, HTTP integration, and browser test suites. The default verification path uses a controlled provider, and live browser verification uses the installed model.
+- **FR-009** Provide an opt-in live model evaluation that reports move quality on fixed boards and performance on seeded games.
+- **FR-010** Keep input guidance visible beside the board and the last completed move visible while Nimble thinks. Announce errors and game milestones.

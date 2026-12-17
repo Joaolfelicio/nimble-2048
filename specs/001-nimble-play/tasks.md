@@ -19,4 +19,11 @@
 
 - [x] T007 [US3] Surface offline, reset, goal, and game-over states in `public/app.js`.
 - [x] T008 Verify game rules, interrupted turns, and provider request behavior in `test/`. Perform the browser quickstart with the installed model.
-- [ ] T009 Document setup in `README.md` and verify the public repository.
+- [x] T009 Document setup in `README.md` and verify the public repository.
+
+## Phase 5: Design review and repeatable verification
+
+- [x] T010 Apply mobile discoverability and status feedback findings in `public/`.
+- [x] T011 Provide separate unit, integration, and browser commands in `package.json`, plus a browser test suite and CI.
+- [x] T012 Add opt-in model evaluations with tactical fixtures and seeded games in `evals/`.
+- [x] T013 Update `README.md` and rerun automated, browser, and live model checks before pushing.

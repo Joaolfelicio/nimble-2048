@@ -3,9 +3,18 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node server.js",
-    "test": "node --test"
+    "test": "npm run test:unit && npm run test:integration",
+    "test:unit": "node --test test/game.test.js test/player.test.js test/evaluation.test.js",
+    "test:integration": "node --test test/server.test.js",
+    "test:browser": "playwright test",
+    "eval:nimble": "node evals/run.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
   }
 }

@@ -83,7 +83,8 @@ h1 span { color: var(--accent); }
 .tile[data-large] { font-size: clamp(.9rem, 3.8vw, 2.3rem); }
 .tile[data-goal] { background: var(--accent); }
 .board-foot { margin-top: .55rem; }
-.board-foot p, .manual p { color: var(--muted); font-size: .88rem; }
+.board-foot p { color: var(--muted); font-size: .88rem; }
+.board-foot .input-hint { margin-top: .25rem; }
 .text-button { background: transparent; padding: 0 .75rem; white-space: nowrap; }
 .controls { display: grid; gap: .8rem; align-content: start; }
 .card { border: 1px solid var(--border); border-radius: 13px; padding: 1rem; background: var(--panel); }
@@ -106,14 +107,15 @@ h2 { margin: 0; font-size: 1.1rem; }
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .5rem; }
 label { color: var(--muted); display: block; margin: .95rem 0 .3rem; font-size: .83rem; }
 select { width: 100%; padding: .35rem .55rem; }
-.status { color: var(--muted); margin-top: .8rem; min-height: 2.55em; font-size: .85rem; }
-.status[data-error] { color: #ffc4c9; }
+.status { color: var(--muted); margin-top: .65rem; font-size: .85rem; }
+.status:empty { margin-top: 0; }
+.status.error { color: #ffc4c9; }
 .direction-pad {
   display: grid;
   grid-template-columns: repeat(3, minmax(44px, 55px));
   grid-template-areas: ". up ." "left down right";
   gap: .4rem;
-  margin: .75rem 0;
+  margin-top: .75rem;
 }
 .direction-pad button { font-size: 1.35rem; }
 .up { grid-area: up; }

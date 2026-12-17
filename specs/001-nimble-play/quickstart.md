@@ -11,3 +11,5 @@ To run Spec Kit's prerequisite check from a fresh checkout, select this feature 
 ```sh
 SPECIFY_FEATURE_DIRECTORY=specs/001-nimble-play .specify/scripts/bash/check-prerequisites.sh --require-tasks
 ```
+
+For repeatable checks, run `npm ci`, `npm test`, `npx playwright install chromium`, and `npm run test:browser`. Use `LIVE_NIMBLE=1 npm run test:browser` with Ollama running to verify the live decision path. Run `npm run eval:nimble` to measure tactical choices and bounded game scores.

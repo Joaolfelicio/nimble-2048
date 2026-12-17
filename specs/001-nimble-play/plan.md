@@ -29,3 +29,7 @@ This directory records requirements, design, verification, and tasks. The reposi
 ## Complexity Tracking
 
 A local server keeps the browser and API same-origin and avoids exposing the Ollama service.
+
+## Verification and design review
+
+Use Playwright for browser interactions with a controlled test server and a separate opt-in Ollama run. Use the production move adapter to evaluate tactical board fixtures and seeded rollouts. Compare rollout scores with a seeded random legal-move baseline on the same initial seeds. Keep model evaluation separate from correctness tests.

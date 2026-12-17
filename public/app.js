@@ -5,6 +5,8 @@ const storageKey = 'nimble-2048';
 const board = document.querySelector('#board');
 const pace = document.querySelector('#pace');
 const status = document.querySelector('#status');
+const lastMove = document.querySelector('#last-move');
+const goal = document.querySelector('#goal');
 const mode = document.querySelector('#mode');
 const primary = document.querySelector('#start');
 const step = document.querySelector('#step');
@@ -72,10 +74,15 @@ function render() {
   board.setAttribute('aria-label', 'Game board. ' + rows.map((row, index) => `Row ${index + 1}: ${row}.`).join(' '));
   document.querySelector('#score').textContent = game.score;
   document.querySelector('#best').textContent = best;
-  document.querySelector('#goal').textContent = over ? 'No moves left. Start a new game.' :
-    Math.max(...values) >= 2048 ? 'You reached 2048. Keep merging!' : 'Slide and merge matching tiles to reach 2048.';
+  let goalText = 'Slide and merge matching tiles to reach 2048.';
+  const reachedGoal = Math.max(...values) >= 2048;
+  if (over) goalText = reachedGoal ? 'You reached 2048. No moves left.' : 'No moves left. Start a new game.';
+  else if (reachedGoal) goalText = 'You reached 2048. Keep merging!';
+  if (goal.textContent !== goalText) goal.textContent = goalText;
 
-  mode.textContent = running ? 'Nimble playing' : current === 'paused' ? 'Paused' : 'Manual';
+  const modeText = thinking ? 'Nimble thinking' : running ? 'Nimble playing' :
+    current === 'paused' ? 'Paused' : 'Manual';
+  if (mode.textContent !== modeText) mode.textContent = modeText;
   mode.toggleAttribute('data-running', running);
   primary.firstChild.textContent = running ? 'Pause Nimble ' : current === 'paused' ? 'Resume Nimble ' : 'Let Nimble play ';
   primary.lastElementChild.textContent = running ? 'Ⅱ' : '▶';
@@ -83,10 +90,9 @@ function render() {
   step.disabled = over || running || thinking;
   takeover.disabled = current === 'manual';
   directionButtons.forEach(button => { button.disabled = over; });
-  status.toggleAttribute('data-error', Boolean(error));
-  const message = error || (thinking ? 'Choosing a move…' :
-    game.lastMove ? sourceText(game.lastMove) : '');
-  if (status.textContent !== message) status.textContent = message;
+  const moveText = game.lastMove ? sourceText(game.lastMove) : '';
+  if (lastMove.textContent !== moveText) lastMove.textContent = moveText;
+  if (status.textContent !== error) status.textContent = error;
 }
 
 function applyMove({ direction, source }) {
