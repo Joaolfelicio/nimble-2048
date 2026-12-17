@@ -1,0 +1,58 @@
+# Feature Specification: Manual and Nimble play
+
+**Status**: Accepted for implementation
+
+## User Scenarios & Testing
+
+### User Story 1 - Play 2048 manually (P1)
+As a player, I can slide numbered tiles, merge equal tiles, and try to reach 2048.
+
+**Independent test**: With Ollama offline, start a game and move using keys or direction buttons. Observe a legal move, score update after a merge, and a new tile. Reload and continue.
+
+### User Story 2 - Watch Nimble play (P1)
+As a player, I can hand Nimble my current board and control the pace of play.
+
+**Independent test**: Start Nimble mid-game. Observe legal consecutive moves with two different delays. Pause, single-step, resume, then take over and move on the same board.
+
+### User Story 3 - Recover and start over (P2)
+As a player, I can see when the game ends or Nimble is unavailable, and keep playing or start a new board.
+
+**Independent test**: Stop Ollama during autoplay. Verify the board remains playable and the error is visible. Start a fresh game and verify best score persists.
+
+### Edge Cases
+
+- An ineffective input leaves board and score intact.
+- Each tile merges at most once per move. A successful move spawns one tile.
+- A direction chosen for an old board is discarded after pause, takeover, or reset.
+- A board with one available move advances as a forced move. A board with none ends the game.
+- The first 2048 tile is celebrated, and play can continue.
+- Unavailable or invalid browser storage falls back to a fresh board.
+
+## Requirements
+
+### Functional Requirements
+
+- **FR-001** Provide keyboard and on-screen direction controls for a 4×4 board.
+- **FR-002** Track score, best score, 2048 milestone, and game over.
+- **FR-003** Use the local Nimble model to choose among legal moves. Show the most recent move and its source.
+- **FR-004** Provide selectable turn delays, start/resume, pause, single-step, and takeover.
+- **FR-005** Save current game, best score, and speed in the browser. Restore in manual control.
+- **FR-006** Report a model failure and allow manual play to continue.
+- **FR-007** Publish public source and local startup instructions.
+
+### Key Entities
+Game stores the grid, score, move count, and recent move. Preferences store best score and turn delay. A move decision carries a direction and source.
+
+## Success Criteria
+
+### Measurable Outcomes
+
+- A fresh game starts with two tiles, and legal manual moves work with Ollama offline.
+- Two or more legal directions are ranked by locally installed Nimble through its decision API.
+- Changing the delay updates the next scheduled turn. Single-step commits at most one move.
+- Pause, takeover, and reset prevent pending automated results from changing the board.
+- An anonymous GitHub viewer can access the source and its quickstart.
+
+## Assumptions
+
+The initial release runs on the player's machine. The public deliverable is the repository.
