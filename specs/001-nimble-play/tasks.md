@@ -34,3 +34,9 @@
 - [x] T015 Add an inspector toggle, turn history, exact Ollama payloads, and probability display.
 - [x] T016 Inset the chevrons in the delay and turn dropdowns.
 - [x] T017 Run and document paired live prompt comparisons and verify React and the inspector in browser tests.
+
+## Phase 7: Full-game prompt benchmark
+
+- [x] T018 Add a researched-strategy variant and cite the 2048 strategy references.
+- [x] T019 Implement terminal-game rollouts, win-rate and tile summaries, and checkpointing.
+- [ ] T020 Run all paired games, publish the measured outcomes, and verify the benchmark.

@@ -68,3 +68,9 @@ The initial release runs on the player's machine. The public deliverable is the 
 - **FR-011** Use React to render the game and preserve existing saves and controls.
 - **FR-012** Provide a toggleable inspector that displays the original Ollama request and response, including returned probabilities. Keep completed exchanges selectable until reset or reload. Distinguish forced turns from model decisions.
 - **FR-013** Compare zero-shot, one-shot, few-shot, and computed-feature prompts using paired seeds and identical turn limits. Report per-seed scores and tactical matches.
+
+## Terminal game evaluation
+
+- **FR-014** Run each prompt on the same set of at least eight seeds. Mark the game as a win when it first creates 2048, or as a loss when it runs out of moves.
+- **FR-015** Report win rate and the distribution of highest tiles, with a checkpoint for completed games. Keep capped prompt comparisons available.
+- **FR-016** Compare a separately labeled prompt informed by published 2048 position heuristics.

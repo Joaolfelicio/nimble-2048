@@ -1,9 +1,10 @@
+import { appendFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import { legalMoves, newGame, playTurn } from '../public/game.js';
 import { chooseMove } from '../server.js';
 import { cases } from './boards.js';
-import { promptVariants, variantRequest } from './prompts.js';
+import { fullGameVariants, promptVariants, variantRequest } from './prompts.js';
 
 export function seededRandom(seed) {
   let state = seed >>> 0;
@@ -13,11 +14,12 @@ export function seededRandom(seed) {
   };
 }
 
-export async function rollout({ seed, limit, choose }) {
+export async function rollout({ seed, limit = Infinity, choose, initialGame, onProgress }) {
   const random = seededRandom(seed);
-  let game = newGame(random);
+  let game = initialGame ?? newGame(random);
   let decisions = 0;
-  while (game.moves < limit) {
+  let largest = Math.max(...game.board.flat());
+  while (largest < 2048 && game.moves < limit) {
     const options = legalMoves(game.board);
     if (!options.length) break;
     const { direction, source } = await choose(game.board, options);
@@ -26,12 +28,97 @@ export async function rollout({ seed, limit, choose }) {
     }
     if (source === 'nimble') decisions++;
     game = playTurn(game, direction, source, random);
+    largest = Math.max(...game.board.flat());
+    onProgress?.(game.moves, largest);
   }
+  const won = largest >= 2048;
   return {
-    seed, score: game.score, largest: Math.max(...game.board.flat()), turns: game.moves,
-    termination: legalMoves(game.board).length ? 'turn limit' : 'no moves',
+    seed, score: game.score, largest, turns: game.moves, won,
+    termination: won ? '2048 reached' : legalMoves(game.board).length ? 'turn limit' : 'no moves',
     decisions
   };
+}
+
+export function summarizeFullGames(results) {
+  return fullGameVariants.map(variant => {
+    const games = results.filter(result => result.variant === variant);
+    const tiles = games.map(game => game.largest).sort((a, b) => a - b);
+    const wins = games.filter(game => game.won).length;
+    const middle = Math.floor(tiles.length / 2);
+    const median = tiles.length % 2 ? tiles[middle] : (tiles[middle - 1] + tiles[middle]) / 2;
+    return {
+      variant, games: games.length, wins, winRate: games.length ? wins / games.length : null,
+      medianTile: games.length ? median : null, highestTile: tiles.at(-1) ?? null
+    };
+  });
+}
+
+function readCheckpoint(file, configuration) {
+  if (!file) return [];
+  let contents;
+  try {
+    contents = readFileSync(file, 'utf8');
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    appendFileSync(file, JSON.stringify(configuration) + '\n');
+    return [];
+  }
+  const [saved, ...games] = contents.trim().split('\n').map(line => JSON.parse(line));
+  if (JSON.stringify(saved) !== JSON.stringify(configuration)) {
+    throw new Error('The checkpoint belongs to a different evaluation configuration.');
+  }
+  return games;
+}
+
+async function compareFullGames() {
+  const args = process.argv.slice(2);
+  const rawSeeds = args.find(argument => argument.startsWith('--seeds='))?.split('=')[1];
+  const seeds = rawSeeds === undefined ? [173, 901, 3917, 5003, 7919, 104729, 130363, 196613] : rawSeeds.split(',').map(Number);
+  const jobs = Number(args.find(argument => argument.startsWith('--jobs='))?.split('=')[1] ?? 4);
+  const file = args.find(argument => argument.startsWith('--checkpoint='))?.slice('--checkpoint='.length);
+  if (seeds.some(seed => !Number.isSafeInteger(seed) || seed < 1 || seed > 0xffffffff) ||
+      new Set(seeds).size !== seeds.length || !Number.isSafeInteger(jobs) || jobs < 1) {
+    throw new Error('Use distinct positive 32-bit --seeds values and a positive --jobs value.');
+  }
+  if (args.some(argument => argument.startsWith('--turns=') || argument === '--fixtures-only')) {
+    throw new Error('Full games run to 2048 or no legal moves. Turn limits and fixture-only mode do not apply.');
+  }
+
+  const tags = await fetch('http://127.0.0.1:11434/api/tags', { signal: AbortSignal.timeout(10_000) });
+  if (!tags.ok) throw new Error(`Ollama returned HTTP ${tags.status} when checking the model.`);
+  const model = (await tags.json()).models?.find(entry => entry.name === 'nimble:latest');
+  if (!model?.digest) throw new Error('Install nimble:latest in Ollama before starting the benchmark.');
+  const configuration = { version: 1, model: model.name, digest: model.digest, seeds, variants: fullGameVariants };
+  const results = readCheckpoint(file, configuration);
+  const total = seeds.length * fullGameVariants.length;
+  const pending = fullGameVariants.flatMap(variant => seeds.map(seed => ({ variant, seed })))
+    .filter(({ variant, seed }) => !results.some(game => game.variant === variant && game.seed === seed));
+  console.log(`Full-game comparison: ${seeds.length} seeds × ${fullGameVariants.length} prompts. ${results.length}/${total} already complete.`);
+
+  let failed;
+  async function worker() {
+    while (!failed && pending.length) {
+      const { variant, seed } = pending.shift();
+      const choose = nimblePolicy(variant);
+      try {
+        const game = await rollout({
+          seed, choose,
+          onProgress(turn, largest) {
+            if (turn % 100 === 0) console.log(`${variant} / ${seed}: turn ${turn}, highest tile ${largest}`);
+          }
+        });
+        const result = { variant, ...game };
+        if (file) appendFileSync(file, JSON.stringify(result) + '\n');
+        results.push(result);
+        console.log(`[${results.length}/${total}] ${variant} / ${seed}: ${game.termination} in ${game.turns} turns, highest tile ${game.largest}`);
+      } catch (error) {
+        failed ??= new Error(`${variant} / ${seed}: ${error.message}`, { cause: error });
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(jobs, pending.length) }, worker));
+  if (failed) throw failed;
+  console.table(summarizeFullGames(results));
 }
 
 function nimblePolicy(variant) {
@@ -126,7 +213,8 @@ async function run() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    if (process.argv.includes('--compare-prompts')) await comparePrompts();
+    if (process.argv.includes('--full-games')) await compareFullGames();
+    else if (process.argv.includes('--compare-prompts')) await comparePrompts();
     else await run();
   } catch (error) {
     console.error(`Evaluation stopped: ${error.message} Check that Ollama is running with nimble:latest installed.`);

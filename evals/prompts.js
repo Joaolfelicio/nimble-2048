@@ -7,6 +7,14 @@ const examples = [
 ];
 
 export const promptVariants = ['current', 'one-shot', 'few-shot', 'board-features'];
+export const fullGameVariants = [...promptVariants, 'researched-strategy'];
+
+const researchedStrategy = [
+  'The goal is to create a 2048 tile. Prefer a move that achieves this immediately.',
+  'For other moves, keep the highest tile in a corner when there is room to maneuver. Keep the next largest tiles beside it, descending along the edge and then back along the next row.',
+  'Favor empty cells and neighboring tiles of equal or similar value so there are future merges. On a crowded board, favor creating space and keeping legal moves available over holding the corner at all costs.',
+  'Compare the stated outcomes before the random spawn. A large immediate merge is only useful if the resulting board stays playable.'
+].join(' ');
 
 function snakeAlignment(board, startRow, startColumn) {
   const total = board.flat().reduce((sum, value) => sum + value, 0);
@@ -54,6 +62,8 @@ export function variantRequest(body, variant) {
   const move = input.questions.move;
   if (variant === 'one-shot' || variant === 'few-shot') {
     move.instructions += '\n' + examples.slice(0, variant === 'one-shot' ? 1 : examples.length).join('\n');
+  } else if (variant === 'researched-strategy') {
+    move.instructions = researchedStrategy;
   } else if (variant === 'board-features') {
     addStrategicFacts(input.state);
     move.instructions += ' When possible, immediately create 2048. Otherwise preserve the largest tile in its existing corner, favor more empty cells and higher snakeAlignment (tiles descending from the target corner), and prefer options with more directionsWithNextMerge when other facts are similar.';

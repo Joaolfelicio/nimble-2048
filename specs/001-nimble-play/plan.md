@@ -37,3 +37,7 @@ Use Playwright for browser interactions with a controlled test server and a sepa
 ## React inspector and prompt comparisons
 
 Build JSX into the app’s static browser entry point with esbuild. Keep game and autoplay rules shared. Add an optional trace to the existing move endpoint. Keep exchanges in page memory with turn selection separate from game progression. Compare prompt variants through the existing Ollama adapter on the same seeds and turn budget.
+
+## Terminal game evaluation
+
+Reuse the game engine, seeded spawn generator, and Nimble adapter. Pair every prompt with the same set of seeds, end play at the first 2048 tile or when legal moves are exhausted, and report win rate and highest tiles. Record the variant, seed, result, and local model digest in a resumable checkpoint.
