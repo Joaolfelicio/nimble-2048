@@ -44,4 +44,4 @@
 ## Phase 8: Expectimax comparison
 
 - [x] T021 Implement expectimax and pass the same ranked move evaluations to Nimble.
-- [ ] T022 Run both policies on the original eight seeds and publish terminal outcomes and model disagreements.
+- [x] T022 Run both policies on the original eight seeds and publish terminal outcomes and model disagreements.

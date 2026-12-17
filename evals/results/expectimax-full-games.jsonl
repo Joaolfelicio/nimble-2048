@@ -1,0 +1,17 @@
+{"version":1,"model":"nimble:latest","digest":"13ae0a50610239c7cc52589608fc86f8405c5cf1daddd98798771a159e549792","seeds":[173,901,3917,5003,7919,104729,130363,196613],"variants":["expectimax","expectimax-nimble"],"search":"expectimax-v1"}
+{"variant":"expectimax","seed":173,"score":20320,"largest":2048,"turns":965,"won":true,"termination":"2048 reached","decisions":0,"disagreements":0}
+{"variant":"expectimax","seed":901,"score":20484,"largest":2048,"turns":980,"won":true,"termination":"2048 reached","decisions":0,"disagreements":0}
+{"variant":"expectimax","seed":3917,"score":21152,"largest":2048,"turns":1032,"won":true,"termination":"2048 reached","decisions":0,"disagreements":0}
+{"variant":"expectimax","seed":5003,"score":20204,"largest":2048,"turns":955,"won":true,"termination":"2048 reached","decisions":0,"disagreements":0}
+{"variant":"expectimax","seed":7919,"score":20220,"largest":2048,"turns":960,"won":true,"termination":"2048 reached","decisions":0,"disagreements":0}
+{"variant":"expectimax","seed":104729,"score":20228,"largest":2048,"turns":962,"won":true,"termination":"2048 reached","decisions":0,"disagreements":0}
+{"variant":"expectimax","seed":130363,"score":20144,"largest":2048,"turns":939,"won":true,"termination":"2048 reached","decisions":0,"disagreements":0}
+{"variant":"expectimax","seed":196613,"score":20260,"largest":2048,"turns":966,"won":true,"termination":"2048 reached","decisions":0,"disagreements":0}
+{"variant":"expectimax-nimble","seed":173,"score":20292,"largest":2048,"turns":964,"won":true,"termination":"2048 reached","decisions":964,"disagreements":7}
+{"variant":"expectimax-nimble","seed":901,"score":20168,"largest":2048,"turns":950,"won":true,"termination":"2048 reached","decisions":950,"disagreements":4}
+{"variant":"expectimax-nimble","seed":3917,"score":20240,"largest":2048,"turns":951,"won":true,"termination":"2048 reached","decisions":950,"disagreements":6}
+{"variant":"expectimax-nimble","seed":5003,"score":20272,"largest":2048,"turns":959,"won":true,"termination":"2048 reached","decisions":959,"disagreements":2}
+{"variant":"expectimax-nimble","seed":7919,"score":20244,"largest":2048,"turns":960,"won":true,"termination":"2048 reached","decisions":959,"disagreements":6}
+{"variant":"expectimax-nimble","seed":104729,"score":20292,"largest":2048,"turns":964,"won":true,"termination":"2048 reached","decisions":964,"disagreements":9}
+{"variant":"expectimax-nimble","seed":130363,"score":20240,"largest":2048,"turns":950,"won":true,"termination":"2048 reached","decisions":950,"disagreements":6}
+{"variant":"expectimax-nimble","seed":196613,"score":20492,"largest":2048,"turns":978,"won":true,"termination":"2048 reached","decisions":978,"disagreements":10}

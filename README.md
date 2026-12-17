@@ -92,4 +92,6 @@ npm run eval:nimble -- --expectimax --checkpoint=nimble-expectimax.jsonl
 
 The solver averages over all possible next tile positions using the game's 90% two and 10% four spawn probabilities. It looks two moves ahead, or three when four or fewer cells are empty. Direct expectimax takes the first-ranked move. The assisted policy sends the same legal directions, values, and ranks to Nimble and uses the model's choice. The checkpoint keeps completed games and allows an interrupted game to resume.
 
+See the [expectimax benchmark results](evals/results/expectimax-full-games.md) for the paired game outcomes and Nimble’s agreement rate.
+
 The [Spec Kit feature](specs/001-nimble-play/spec.md) includes the [plan](specs/001-nimble-play/plan.md), [tasks](specs/001-nimble-play/tasks.md), and [verification guide](specs/001-nimble-play/quickstart.md).
