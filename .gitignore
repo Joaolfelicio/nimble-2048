@@ -6,3 +6,5 @@ test-results/
 playwright-report/
 dist/
 nimble-full-games.jsonl*
+
+nimble-expectimax.jsonl*

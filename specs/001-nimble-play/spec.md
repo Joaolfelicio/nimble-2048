@@ -74,3 +74,8 @@ The initial release runs on the player's machine. The public deliverable is the 
 - **FR-014** Run each prompt on the same set of at least eight seeds. Mark the game as a win when it first creates 2048, or as a loss when it runs out of moves.
 - **FR-015** Report win rate and the distribution of highest tiles, with a checkpoint for completed games. Keep capped prompt comparisons available.
 - **FR-016** Compare a separately labeled prompt informed by published 2048 position heuristics.
+
+## Expectimax comparison
+
+- **FR-017** Compare direct expectimax selection with Nimble selection from the same ranked expectimax evaluations. Use the eight benchmark seeds and the same terminal conditions.
+- **FR-018** Report win rate, highest tiles by seed, and the number of assisted turns where Nimble differs from the solver’s first choice.

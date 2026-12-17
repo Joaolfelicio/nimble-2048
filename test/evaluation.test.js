@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { cases } from '../evals/boards.js';
+import { evaluateMoves, expectimaxPolicy } from '../evals/expectimax.js';
 import { rollout, seededRandom, summarizeFullGames } from '../evals/run.js';
 import { variantRequest } from '../evals/prompts.js';
 import { legalMoves, validBoard } from '../public/game.js';
@@ -117,4 +118,30 @@ test('resuming a saved board reproduces the uninterrupted seeded game', async ()
   const resumed = await rollout({ seed: 173, limit: 20, choose, resume: progress });
   const complete = await rollout({ seed: 173, limit: 20, choose });
   assert.deepEqual(resumed, complete);
+});
+
+test('expectimax scores only legal moves and prioritizes an immediate win', () => {
+  const board = cases[0].board;
+  const ranked = evaluateMoves(board, legalMoves(board), 1);
+  assert.deepEqual(ranked.map(move => move.direction).sort(), legalMoves(board).map(move => move.direction).sort());
+  assert.ok(cases[0].acceptable.includes(ranked[0].direction));
+  assert.ok(ranked[0].value > ranked.at(-1).value);
+});
+
+test('the assisted policy sends the shared evaluation and applies Nimble’s choice', async () => {
+  const board = cases[0].board;
+  const legal = legalMoves(board);
+  const expected = evaluateMoves(board, legal);
+  const direct = await expectimaxPolicy('expectimax')(board, legal);
+  assert.equal(direct.direction, expected[0].direction);
+  const assisted = expectimaxPolicy('expectimax-nimble', async (_url, request) => {
+    const input = JSON.parse(request.body);
+    assert.deepEqual(input.state.evaluations, expected.map(({ direction, value }, index) => ({
+      direction, expectedValue: value, rank: index + 1
+    })));
+    return Response.json({ answers: { move: { choice: expected.at(-1).direction } } });
+  });
+  assert.deepEqual(await assisted(board, legal), {
+    direction: expected.at(-1).direction, source: 'nimble', preferredDirection: expected[0].direction
+  });
 });

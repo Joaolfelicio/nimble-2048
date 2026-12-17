@@ -40,3 +40,8 @@
 - [x] T018 Add a researched-strategy variant and cite the 2048 strategy references.
 - [x] T019 Implement terminal-game rollouts, win-rate and tile summaries, and checkpointing.
 - [x] T020 Run all paired games, publish the measured outcomes, and verify the benchmark.
+
+## Phase 8: Expectimax comparison
+
+- [x] T021 Implement expectimax and pass the same ranked move evaluations to Nimble.
+- [ ] T022 Run both policies on the original eight seeds and publish terminal outcomes and model disagreements.

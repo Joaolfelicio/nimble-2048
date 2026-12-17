@@ -5,6 +5,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { legalMoves, newGame, playTurn } from '../public/game.js';
 import { chooseMove } from '../server.js';
 import { cases } from './boards.js';
+import { expectimaxPolicy, expectimaxVariants } from './expectimax.js';
 import { fullGameVariants, promptVariants, variantRequest } from './prompts.js';
 
 export function seededRandom(seed) {
@@ -19,9 +20,11 @@ export async function rollout({ seed, limit = Infinity, choose, initialGame, onP
   const random = seededRandom(seed);
   let game = initialGame ?? newGame(random);
   let decisions = 0;
+  let disagreements = 0;
   if (resume) {
     game = resume.game;
     decisions = resume.decisions;
+    disagreements = resume.disagreements ?? 0;
     // A successful turn uses one draw for the empty cell and one for the tile value.
     for (let draw = 0; draw < game.moves * 2; draw++) random();
   }
@@ -29,25 +32,26 @@ export async function rollout({ seed, limit = Infinity, choose, initialGame, onP
   while (largest < 2048 && game.moves < limit) {
     const options = legalMoves(game.board);
     if (!options.length) break;
-    const { direction, source } = await choose(game.board, options);
+    const { direction, source, preferredDirection } = await choose(game.board, options);
+    if (preferredDirection && direction !== preferredDirection) disagreements++;
     if (!options.some(option => option.direction === direction)) {
       throw new Error(`Evaluation policy returned illegal move: ${direction}`);
     }
     if (source === 'nimble') decisions++;
     game = playTurn(game, direction, source, random);
     largest = Math.max(...game.board.flat());
-    onProgress?.({ game, decisions }, largest);
+    onProgress?.({ game, decisions, disagreements }, largest);
   }
   const won = largest >= 2048;
   return {
     seed, score: game.score, largest, turns: game.moves, won,
     termination: won ? '2048 reached' : legalMoves(game.board).length ? 'turn limit' : 'no moves',
-    decisions
+    decisions, disagreements
   };
 }
 
-export function summarizeFullGames(results) {
-  return fullGameVariants.map(variant => {
+export function summarizeFullGames(results, variants = fullGameVariants) {
+  return variants.map(variant => {
     const games = results.filter(result => result.variant === variant);
     const tiles = games.map(game => game.largest).sort((a, b) => a - b);
     const wins = games.filter(game => game.won).length;
@@ -77,7 +81,7 @@ function readCheckpoint(file, configuration) {
   return games;
 }
 
-async function compareFullGames() {
+async function compareFullGames({ variants = fullGameVariants, policy = nimblePolicy, search } = {}) {
   const args = process.argv.slice(2);
   const rawSeeds = args.find(argument => argument.startsWith('--seeds='))?.split('=')[1];
   const seeds = rawSeeds === undefined ? [173, 901, 3917, 5003, 7919, 104729, 130363, 196613] : rawSeeds.split(',').map(Number);
@@ -96,7 +100,7 @@ async function compareFullGames() {
   if (!tags.ok) throw new Error(`Ollama returned HTTP ${tags.status} when checking the model.`);
   const model = (await tags.json()).models?.find(entry => entry.name === 'nimble:latest');
   if (!model?.digest) throw new Error('Install nimble:latest in Ollama before starting the benchmark.');
-  const configuration = { version: 1, model: model.name, digest: model.digest, seeds, variants: fullGameVariants };
+  const configuration = { version: 1, model: model.name, digest: model.digest, seeds, variants, ...(search && { search }) };
   const results = readCheckpoint(file, configuration);
   let progress = {};
   if (progressFile) {
@@ -112,25 +116,25 @@ async function compareFullGames() {
     writeFileSync(temporary, JSON.stringify(progress));
     renameSync(temporary, progressFile);
   }
-  const total = seeds.length * fullGameVariants.length;
-  const pending = fullGameVariants.flatMap(variant => seeds.map(seed => ({ variant, seed })))
+  const total = seeds.length * variants.length;
+  const pending = variants.flatMap(variant => seeds.map(seed => ({ variant, seed })))
     .filter(({ variant, seed }) => !results.some(game => game.variant === variant && game.seed === seed));
-  console.log(`Full-game comparison: ${seeds.length} seeds × ${fullGameVariants.length} prompts. ${results.length}/${total} already complete.`);
+  console.log(`Full-game comparison: ${seeds.length} seeds × ${variants.length} policies. ${results.length}/${total} already complete.`);
 
   let failed;
   async function worker() {
     while (!failed && pending.length) {
       const { variant, seed } = pending.shift();
-      const choose = nimblePolicy(variant);
+      const choose = policy(variant);
       const key = `${variant}/${seed}`;
       try {
         const game = await rollout({
           seed,
           resume: progress[key],
-          async choose(board) {
+          async choose(board, legal) {
             for (let attempt = 1; ; attempt++) {
               try {
-                return await choose(board);
+                return await choose(board, legal);
               } catch (error) {
                 const transient = error instanceof TypeError || error.name === 'TimeoutError' ||
                   /^Ollama returned HTTP 5\d\d\./.test(error.message);
@@ -160,7 +164,7 @@ async function compareFullGames() {
   }
   await Promise.all(Array.from({ length: Math.min(jobs, pending.length) }, worker));
   if (failed) throw failed;
-  console.table(summarizeFullGames(results));
+  console.table(summarizeFullGames(results, variants));
 }
 
 function nimblePolicy(variant) {
@@ -255,7 +259,9 @@ async function run() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    if (process.argv.includes('--full-games')) await compareFullGames();
+    if (process.argv.includes('--expectimax')) {
+      await compareFullGames({ variants: expectimaxVariants, policy: expectimaxPolicy, search: 'expectimax-v1' });
+    } else if (process.argv.includes('--full-games')) await compareFullGames();
     else if (process.argv.includes('--compare-prompts')) await comparePrompts();
     else await run();
   } catch (error) {
