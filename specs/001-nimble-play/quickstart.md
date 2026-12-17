@@ -13,3 +13,5 @@ SPECIFY_FEATURE_DIRECTORY=specs/001-nimble-play .specify/scripts/bash/check-prer
 ```
 
 For repeatable checks, run `npm ci`, `npm test`, `npx playwright install chromium`, and `npm run test:browser`. Use `LIVE_NIMBLE=1 npm run test:browser` with Ollama running to verify the live decision path. Run `npm run eval:nimble` to measure tactical choices and bounded game scores.
+
+With the React app running, open **Show Nimble inspector** and select **Step once**. Check that a model decision shows the request, the full response, and the option probabilities. Step again and select the previous turn. In the delay selector, check that there is space between the chevron and the right border.

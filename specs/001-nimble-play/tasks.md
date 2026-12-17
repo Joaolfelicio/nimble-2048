@@ -33,4 +33,4 @@
 - [x] T014 Migrate the interface to React and preserve controls and existing saves.
 - [x] T015 Add an inspector toggle, turn history, exact Ollama payloads, and probability display.
 - [x] T016 Inset the chevrons in the delay and turn dropdowns.
-- [ ] T017 Run and document paired live prompt comparisons and verify React and the inspector in browser tests.
+- [x] T017 Run and document paired live prompt comparisons and verify React and the inspector in browser tests.

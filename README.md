@@ -61,4 +61,15 @@ npm run eval:nimble -- --compare-prompts --turns=80 --seeds=173,901,3917,5003,79
 
 This compares the current prompt, a one-example prompt, a three-example prompt, and a prompt with computed board features. The variants use matching starting seeds and turn limits. The runner reports tactical matches, score and largest tile per seed, and score wins or ties versus the current prompt. Use `--fixtures-only` for a quick check. These comparisons describe the tested seeds and do not establish full-game win rates.
 
+In the first local run, every prompt matched all four tactical fixtures. Scores after 40 turns varied by seed:
+
+| Prompt | Seed 173 | Seed 901 | Seed 3917 | Mean |
+| --- | ---: | ---: | ---: | ---: |
+| Current | 356 | 340 | 340 | 345 |
+| One-shot | 360 | 248 | 340 | 316 |
+| Few-shot | 364 | 248 | 248 | 287 |
+| Computed board features | 352 | 244 | 252 | 283 |
+
+The game uses the current prompt from this comparison. It reached a 64 tile on all three seeds.
+
 The [Spec Kit feature](specs/001-nimble-play/spec.md) includes the [plan](specs/001-nimble-play/plan.md), [tasks](specs/001-nimble-play/tasks.md), and [verification guide](specs/001-nimble-play/quickstart.md).
